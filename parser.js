@@ -6,7 +6,7 @@ function getMetaInfo () {
     return {
         title: title,
         description: document.querySelector('meta[name="description"]').content,
-        keywords: document.querySelector('meta[name="keywords"]').content.split(','),
+        keywords: document.querySelector('meta[name="keywords"]').content.split(',').map(keyword => keyword.trim()),
         language: document.documentElement.lang,
         opengraph: {
             title: document.querySelector('meta[property="og:title"]').content.split('—')[0].trim(),
@@ -70,7 +70,7 @@ function getProductDiscount() {
 function getDiscountPercent() {
     const discountPercent = (getProductDiscount() / getProductOldPrice()) * 100;
 
-    return `${discountPercent}%`;
+    return `${discountPercent.toFixed(2)}%`;
 }
 
 function getProductCurrency() {
@@ -100,8 +100,8 @@ function getProductProperties() {
 }
 
 function getProductDescription() {
-    const descriptionElement = document.querySelector('.description');
-    return descriptionElement.innerHTML;
+    const description = document.querySelector('.description');
+    return description.innerHTML;
 }
 
 function getProductData() {
@@ -128,7 +128,7 @@ function getSuggestedProducts() {
         name: article.querySelector('h3').textContent.trim(),
         description: article.querySelector('p').textContent.trim(),
         image: article.querySelector('img').src,
-        price: article.querySelector('b').textContent.trim(),
+        price: article.querySelector('b').textContent.replace(/[^\d.,]/g, '').trim(),
         currency: getProductCurrency(article.querySelector('b').textContent.trim()),
     }))
     return product;
@@ -166,6 +166,8 @@ function getReviews() {
     
     return review;
 }
+
+
 
 function parsePage() {
     return {
