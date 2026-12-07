@@ -4,13 +4,13 @@ function getMetaInfo () {
     const fullTitle = document.querySelector('title');
     const title = fullTitle.textContent.split('—')[0].trim();
     return {
-        language: document.documentElement.lang,
         title: title,
-        keywords: document.querySelector('meta[name="keywords"]').content.split(',').map(keyword => keyword.trim()),
         description: document.querySelector('meta[name="description"]').content,
+        keywords: document.querySelector('meta[name="keywords"]').content.split(','),
+        language: document.documentElement.lang,
         opengraph: {
+            title: document.querySelector('meta[property="og:title"]').content.split('—')[0].trim(),
             image: document.querySelector('meta[property="og:image"]').content,
-            title: document.querySelector('meta[property="og:title"]').content,
             type: document.querySelector('meta[property="og:type"]').content
         }
     }
@@ -22,20 +22,16 @@ function getProductId() {
     return productId;
 }
 
-function getProductInfo() {
+function getProductImage() {
     const product = document.querySelector('.product');
-    const mainImage = product.querySelector('.preview figure img');
-    const mainImageObject = {
-        full: mainImage.src,
-        alt: mainImage.alt
-    }
-    const additionalImages = product.querySelectorAll('.preview nav button img');
-    const additionalImagesObjects = Array.from(additionalImages).map(img => ({
-        full: img.src,
+    const images = product.querySelectorAll('.preview nav button img');
+    const imagesObjects = Array.from(images).map(img => ({
+        preview: img.src,
+        full: img.dataset.src,
         alt: img.alt
-    })).filter(img => img.full !== mainImageObject.full);
+    }));
 
-    return [mainImageObject, ...additionalImagesObjects];
+    return imagesObjects;
 }
 
 function isLiked() {
@@ -49,9 +45,9 @@ function getProductName() {
 }
 
 function getProductTags() {
-    const category = document.querySelector('.tags .green').textContent.trim();
-    const label = document.querySelector('.tags .blue').textContent.trim();
-    const discount = document.querySelector('.tags .red').textContent.trim();
+    const category = [document.querySelector('.tags .green').textContent.trim()];
+    const label = [document.querySelector('.tags .blue').textContent.trim()];
+    const discount = [document.querySelector('.tags .red').textContent.trim()];
     return { category, label, discount };
 }
 
@@ -67,15 +63,19 @@ function getProductOldPrice() {
 
 function getProductDiscount() {
     const discountAmount = getProductOldPrice() - getProductPrice();
-    const discountPercent = (discountAmount / getProductOldPrice()) * 100;
-    return {
-        amount: discountAmount,
-        percent: discountPercent.toFixed(2)
-    };
+
+    return discountAmount;
+}
+
+function getDiscountPercent() {
+    const discountPercent = (getProductDiscount() / getProductOldPrice()) * 100;
+
+    return `${discountPercent}%`;
 }
 
 function getProductCurrency() {
-    const currencySymbol = getProductPrice().replace(/[0-9.,\s]/g, '');
+    const price = document.querySelector('.product .about .price');
+    const currencySymbol = price.firstChild.textContent.replace(/[0-9.,\s]/g, '');
     if (currencySymbol === '₽') {
         return 'RUB';
     } else if (currencySymbol === '$') {
@@ -101,22 +101,23 @@ function getProductProperties() {
 
 function getProductDescription() {
     const descriptionElement = document.querySelector('.description');
-    return descriptionElement.textContent.trim();
+    return descriptionElement.innerHTML;
 }
 
 function getProductData() {
     return {
         id: getProductId(),
         name: getProductName(),
-        images: getProductInfo(),
         isLiked: isLiked(),
         tags: getProductTags(),
-        price: getProductPrice(),
-        oldPrice: getProductOldPrice(),
+        price: Number(getProductPrice()),
+        oldPrice: Number(getProductOldPrice()),
         discount: getProductDiscount(),
+        discountPercent: getDiscountPercent(),
         currency: getProductCurrency(),
         properties: getProductProperties(),
-        description: getProductDescription()
+        description: getProductDescription(),
+        images: getProductImage()
     };
 }
 
@@ -124,11 +125,11 @@ function getSuggestedProducts() {
     const suggestedProducts = document.querySelector('.suggested .items');
 
     const product = Array.from(suggestedProducts.querySelectorAll('article')).map(article => ({
-        image: article.querySelector('img').src,
         name: article.querySelector('h3').textContent.trim(),
+        description: article.querySelector('p').textContent.trim(),
+        image: article.querySelector('img').src,
         price: article.querySelector('b').textContent.trim(),
         currency: getProductCurrency(article.querySelector('b').textContent.trim()),
-        description: article.querySelector('p').textContent.trim()
     }))
     return product;
 }
@@ -153,12 +154,12 @@ function getReviews() {
 
         return {
         rating,
+        author: {
+            avatar: authorAvatar,
+            name: authorName
+        },
         title,
         description,
-        author: {
-            name: authorName,
-            avatar: authorAvatar
-        },
         date: dateFormat
     };
     })
