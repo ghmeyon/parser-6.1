@@ -2,16 +2,16 @@
 
 function getMetaInfo () {
     const fullTitle = document.querySelector('title');
-    const title = fullTitle.split('—')[0].trim();
+    const title = fullTitle.textContent.split('—')[0].trim();
     return {
         language: document.documentElement.lang,
         title: title,
-        keywords: document.querySelector('meta[name="keywords"]').content,
+        keywords: document.querySelector('meta[name="keywords"]').content.split(',').map(keyword => keyword.trim()),
         description: document.querySelector('meta[name="description"]').content,
         opengraph: {
+            image: document.querySelector('meta[property="og:image"]').content,
             title: document.querySelector('meta[property="og:title"]').content,
-            description: document.querySelector('meta[property="og:description"]').content,
-            image: document.querySelector('meta[property="og:image"]').content
+            type: document.querySelector('meta[property="og:type"]').content
         }
     }
 }
@@ -49,20 +49,20 @@ function getProductName() {
 }
 
 function getProductTags() {
-    const category = document.querySelector('.tags .green');
-    const label = document.querySelector('.tags .blue');
-    const discount = document.querySelector('.tags .red');
+    const category = document.querySelector('.tags .green').textContent.trim();
+    const label = document.querySelector('.tags .blue').textContent.trim();
+    const discount = document.querySelector('.tags .red').textContent.trim();
     return { category, label, discount };
 }
 
 function getProductPrice() {
     const price = document.querySelector('.product .about .price');
-    return price.firstChild.textContent.trim();
+    return price.firstChild.textContent.replace(/[^\d.,]/g, '').trim();
 }
 
 function getProductOldPrice() {
     const oldPrice = document.querySelector('.price span');
-    return oldPrice.textContent.trim();
+    return oldPrice.textContent.replace(/[^\d.,]/g, '').trim();
 }
 
 function getProductDiscount() {
@@ -89,11 +89,13 @@ function getProductProperties() {
     const properties = {};
     const propertyElements = document.querySelectorAll('.properties li');
 
-    propertyElements.forEach(property => {
-        const [key, value] = property.textContent.split(':').map(item => item.trim());
+    propertyElements.forEach(li => {
+        const span = li.querySelectorAll('span');
+        const key = span[0].textContent.trim();
+        const value = span[1].textContent.trim();
+
         properties[key] = value;
     })
-
     return properties;
 }
 
@@ -140,7 +142,7 @@ function getReviews() {
 
         const title = article.querySelector('.title').textContent.trim();
 
-        const description = article.querySelector('.title p').textContent.trim();
+        const description = article.querySelector('p').textContent.trim();
 
         const author = article.querySelector('.author');
         const authorName = author.querySelector('span').textContent.trim();
@@ -160,6 +162,8 @@ function getReviews() {
         date: dateFormat
     };
     })
+    
+    return review;
 }
 
 function parsePage() {
